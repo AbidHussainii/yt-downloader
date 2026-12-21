@@ -23,7 +23,9 @@ import unicodedata
 import uuid
 from importlib.util import find_spec
 
-from flask import Flask, jsonify, request, send_file, send_from_directory
+import hmac
+
+from flask import Flask, Response, jsonify, request, send_file, send_from_directory
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError, ExtractorError
 
@@ -35,6 +37,9 @@ DOWNLOAD_ROOT = os.path.join(tempfile.gettempdir(), "yt-downloader-jobs")
 FILE_TTL_SECONDS = 10 * 60        # finished files are deleted after 10 min
 JOB_HARD_LIMIT_SECONDS = 2 * 3600  # anything older than this is removed
 MAX_PARALLEL_JOBS = 3
+# Optional password for when the tool is shared through a public link (start.bat asks for it).
+# Browser shows a login box; user name can be anything.
+APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 
 VIDEO_CONTAINERS = ("mp4", "webm", "mkv")
 AUDIO_FORMATS = ("mp3", "m4a", "aac", "wav", "flac", "opus", "ogg")
@@ -452,11 +457,14 @@ def cleanup_loop():
                 if expired:
                     shutil.rmtree(os.path.join(DOWNLOAD_ROOT, job_id), ignore_errors=True)
                     jobs.pop(job_id, None)
-        # leftovers from a previous run of the server
+        # leftovers from a previous run of the server (or a folder Windows kept locked)
         for name in os.listdir(DOWNLOAD_ROOT):
             path = os.path.join(DOWNLOAD_ROOT, name)
-            if name not in jobs and now - os.path.getmtime(path) > FILE_TTL_SECONDS:
-                shutil.rmtree(path, ignore_errors=True)
+            try:
+                if name not in jobs and now - os.path.getmtime(path) > FILE_TTL_SECONDS:
+                    shutil.rmtree(path, ignore_errors=True)
+            except OSError:
+                pass
 
 
 threading.Thread(target=cleanup_loop, daemon=True).start()
@@ -465,6 +473,17 @@ threading.Thread(target=cleanup_loop, daemon=True).start()
 # --------------------------------------------------------------------------
 # Routes
 # --------------------------------------------------------------------------
+@app.before_request
+def require_password():
+    if not APP_PASSWORD:
+        return None
+    auth = request.authorization
+    given = (auth.password or "") if auth else ""
+    if hmac.compare_digest(given.encode(), APP_PASSWORD.encode()):
+        return None
+    return Response("Password required.", 401, {"WWW-Authenticate": 'Basic realm="YT Downloader"'})
+
+
 @app.get("/")
 def index():
     return send_from_directory(os.path.join(BASE_DIR, "static"), "index.html")
@@ -577,7 +596,8 @@ if __name__ == "__main__":
     warning = missing_deps_message()
     if warning:
         print("\n  WARNING:", warning, "\n")
-    print("  Open http://127.0.0.1:5000 in your browser\n")
+    print("  Open http://127.0.0.1:5000 in your browser")
+    print("  Password protection:", "ON" if APP_PASSWORD else "off", "\n")
     # HOST/PORT can be set for hosting (e.g. HOST=0.0.0.0); default is local-only
     app.run(host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)),
             debug=False, threaded=True)

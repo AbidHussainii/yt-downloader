@@ -2,12 +2,32 @@
 
 One page, one input. Paste a YouTube link, pick a format, download.
 
+## Easiest way (Windows, 2 double-clicks)
+
+1. Download this repo: green **Code** button → **Download ZIP** → unzip it.
+2. Double-click **`setup.bat`** once. It installs Python, FFmpeg, Deno and cloudflared
+   with winget (it skips anything you already have). Close the window when it says finished.
+3. Double-click **`start.bat`**. First time it installs the Python packages (about a minute).
+   - It asks for a password. Type one if you will share the link (recommended), or press Enter.
+   - The tool opens at http://127.0.0.1:5000 on your PC.
+   - In the window, a link like `https://something-random.trycloudflare.com` appears.
+     Open it on any phone or PC. If you set a password, the browser asks for it
+     (username can be anything).
+4. Keep both black windows open while using it. Close them to stop.
+   The public link changes every time you run `start.bat`.
+
+Downloads use your PC's internet. YouTube often blocks cloud servers, which is why this
+runs on your own PC instead of a hosting service.
+
 ## Folder structure
 
 ```
 yt-downloader/
 ├── app.py              Flask backend (yt-dlp Python API, background jobs, cleanup)
 ├── requirements.txt    Python packages
+├── setup.bat           one-time installer for Windows (winget)
+├── start.bat           starts the tool + a public Cloudflare link
+├── Dockerfile          only if you ever host it on a server
 ├── README.md           this file
 └── static/
     └── index.html      the whole UI (HTML + CSS + JS in one file)
@@ -32,7 +52,9 @@ downloads it.
 mp3/m4a/aac/wav/flac/opus/ogg, `bitrate`: 128/192/320), `thumbnail`, or `subtitle`
 (`sub_lang`, `sub_format`: srt/vtt). Everything is checked against a whitelist.
 
-## Setup on Windows (step by step)
+## Manual setup on Windows (step by step)
+
+Only needed if you don't use `setup.bat` / `start.bat`.
 
 Use **PowerShell** for the commands below.
 
@@ -87,7 +109,11 @@ Open **http://127.0.0.1:5000** in your browser. Stop the server with Ctrl+C.
 If FFmpeg, Deno or yt-dlp-ejs is missing, the terminal prints a warning at start and the
 page shows a yellow line saying what's missing. Fix it, then restart `python app.py`.
 
-The server only listens on 127.0.0.1, so only your own PC can reach it.
+The server only listens on 127.0.0.1, so only your own PC can reach it, unless you
+open a tunnel (that's what `start.bat` does with cloudflared).
+
+To protect a shared link with a password when starting manually:
+`$env:APP_PASSWORD="your-password"; python app.py`
 
 ## Test checklist
 
