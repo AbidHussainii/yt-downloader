@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YT Downloader</title>
+<style>
+  :root { --bg:#111317; --card:#1b1e24; --line:#2c313a; --text:#e8eaed; --muted:#9aa0a6; --accent:#3d8bfd; --err:#ff6b6b; --ok:#4cd17a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:680px; margin:40px auto; padding:0 16px; }
+  .row { display:flex; gap:8px; }
+  input, select, button { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  input[type=text] { flex:1; min-width:0; }
+  button { background:var(--accent); border-color:var(--accent); color:#fff; cursor:pointer; font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:16px; }
+  .hidden { display:none !important; }
+  .msg { margin-top:12px; font-size:14px; }
+  .msg.err { color:var(--err); }
+  .msg.warn { color:#f0b44c; }
+  .video { display:flex; gap:14px; }
+  .video img { width:200px; aspect-ratio:16/9; object-fit:cover; border-radius:6px; background:#000; flex-shrink:0; }
+  .video h2 { font-size:16px; margin:0 0 6px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .tabs { display:flex; gap:6px; margin-bottom:12px; }
+  .tabs button { background:transparent; border-color:var(--line); color:var(--muted); font-weight:500; padding:7px 12px; }
+  .tabs button.active { border-color:var(--accent); color:var(--text); }
+  .opts { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .opts label { display:flex; flex-direction:column; gap:4px; font-size:13px; color:var(--muted); }
+  .opts select { min-width:150px; }
+  .bar { height:10px; background:#0c0d10; border-radius:6px; overflow:hidden; margin:10px 0 6px; }
+  .bar div { height:100%; width:0; background:var(--accent); transition:width .3s; }
+  .bar.busy div { width:100% !important; background:linear-gradient(90deg,var(--accent) 0 40%,#6aa8ff 50%,var(--accent) 60% 100%); background-size:200% 100%; animation:slide 1.2s linear infinite; }
+  @keyframes slide { from { background-position:200% 0; } to { background-position:0 0; } }
+  .stats { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
+  .done { color:var(--ok); }
+  @media (max-width:520px) { .video { flex-direction:column; } .video img { width:100%; } }
+</style>
+</head>
+<body>
+<main>
+  <form id="fetchForm" class="row">
+    <input id="url" type="text" placeholder="Paste a YouTube link" autocomplete="off" autofocus>
+    <button id="fetchBtn" type="submit">Fetch</button>
+  </form>
+  <div id="setupMsg" class="msg warn hidden"></div>
+  <div id="fetchMsg" class="msg hidden"></div>
+
+  <section id="result" class="hidden">
+    <div class="card video">
+      <img id="thumb" alt="">
+      <div>
+        <h2 id="title"></h2>
+        <div class="muted" id="channel"></div>
+        <div class="muted" id="duration"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button type="button" data-tab="video" class="active">Video</button>
+        <button type="button" data-tab="audio">Audio</button>
+        <button type="button" data-tab="extras">Extras</button>
+      </div>
+
+      <div class="opts" data-panel="video">
+        <label>Format
+          <select id="container"><option value="mp4">MP4</option><option value="webm">WEBM</option><option value="mkv">MKV</option></select>
+        </label>
+        <label>Quality <select id="resolution"></select></label>
+      </div>
+
+      <div class="opts hidden" data-panel="audio">
+        <label>Format
+          <select id="audioFormat">
+            <option value="mp3">MP3</option><option value="m4a">M4A</option><option value="aac">AAC</option>
+            <option value="wav">WAV</option><option value="flac">FLAC</option><option value="opus">OPUS</option><option value="ogg">OGG</option>
+          </select>
+        </label>
+        <label id="bitrateWrap">Bitrate
+          <select id="bitrate"><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="320">320 kbps</option></select>
+        </label>
+      </div>
+
+      <div class="opts hidden" data-panel="extras">
+        <label>File
+          <select id="extra"></select>
+        </label>
+        <label id="subFormatWrap">Subtitle format
+          <select id="subFormat"><option value="srt">SRT</option><option value="vtt">VTT</option></select>
+        </label>
+      </div>
+
+      <div class="row" style="margin-top:14px">
+        <button id="downloadBtn" type="button">Download</button>
+      </div>
+
+      <div id="progress" class="hidden">
+        <div class="bar" id="bar"><div id="barFill"></div></div>
+        <div class="stats"><span id="stage"></span><span id="numbers"></span></div>
+      </div>
+      <div id="dlMsg" class="msg hidden"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const URL_RE = [
+  /^(https?:\/\/)?(www\.|m\.)?youtube\.com\/watch\?(.*&)?v=[A-Za-z0-9_-]{11}([&#].*)?$/,
+  /^(https?:\/\/)?music\.youtube\.com\/watch\?(.*&)?v=[A-Za-z0-9_-]{11}([&#].*)?$/,
+  /^(https?:\/\/)?(www\.|m\.)?youtube\.com\/shorts\/[A-Za-z0-9_-]{11}([\/?#].*)?$/,
+  /^(https?:\/\/)?youtu\.be\/[A-Za-z0-9_-]{11}([\/?#].*)?$/,
+];
+const LOSSLESS = ["wav", "flac"];
+let current = null;   // { url, info }
+let tab = "video";
+let polling = null;
+
+function show(el, text, cls) {
+  el.textContent = text; el.className = "msg " + (cls || ""); el.classList.toggle("hidden", !text);
+}
+function fmtDuration(s) {
+  if (!s) return "";
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60);
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
+}
+function fmtBytes(b) {
+  if (!b) return "";
+  const u = ["B/s", "KB/s", "MB/s", "GB/s"]; let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return b.toFixed(i > 1 ? 1 : 0) + " " + u[i];
+}
+function fmtEta(s) {
+  if (s == null) return "";
+  return "ETA " + (s >= 3600 ? fmtDuration(s) : Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0"));
+}
+async function api(path, body) {
+  const res = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  let data = {};
+  try { data = await res.json(); } catch { data = { error: "Server returned an unexpected response (" + res.status + ")." }; }
+  if (!res.ok || data.error) throw new Error(data.error || "Request failed (" + res.status + ").");
+  return data;
+}
+
+// setup warning (missing FFmpeg / Deno / yt-dlp-ejs)
+api("/health").then(d => { if (d.warning) show($("setupMsg"), d.warning, "warn"); }).catch(() => {});
+
+$("fetchForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const url = $("url").value.trim();
+  show($("fetchMsg"), "");
+  if (!URL_RE.some(r => r.test(url))) {
+    show($("fetchMsg"), "That isn't a valid YouTube video link. Use youtube.com/watch?v=..., youtu.be/..., youtube.com/shorts/... or music.youtube.com/watch?v=...", "err");
+    return;
+  }
+  $("fetchBtn").disabled = true; $("fetchBtn").textContent = "Fetching...";
+  $("result").classList.add("hidden");
+  try {
+    const info = await api("/info", { url });
+    current = { url, info };
+    render(info);
+  } catch (err) {
+    show($("fetchMsg"), err.message, "err");
+  } finally {
+    $("fetchBtn").disabled = false; $("fetchBtn").textContent = "Fetch";
+  }
+});
+
+function render(info) {
+  $("thumb").src = info.thumbnail || "";
+  $("title").textContent = info.title;
+  $("channel").textContent = info.channel;
+  $("duration").textContent = fmtDuration(info.duration);
+
+  const res = $("resolution"); res.innerHTML = "";
+  info.resolutions.forEach(r => res.add(new Option(`${r.label}  (~${r.size})`, r.height)));
+  if (!info.resolutions.length) res.add(new Option("No video streams", ""));
+
+  const extra = $("extra"); extra.innerHTML = "";
+  if (info.has_thumbnail) extra.add(new Option("Thumbnail (JPG)", "thumbnail"));
+  info.subtitles.forEach(s => extra.add(new Option("Subtitles: " + s.name, "sub:" + s.lang)));
+  if (!extra.options.length) extra.add(new Option("Nothing available", ""));
+
+  resetProgress();
+  setTab("video");
+  updateVisibility();
+  $("result").classList.remove("hidden");
+}
+
+function setTab(name) {
+  tab = name;
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("hidden", p.dataset.panel !== name));
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+function updateVisibility() {
+  $("bitrateWrap").classList.toggle("hidden", LOSSLESS.includes($("audioFormat").value));
+  $("subFormatWrap").classList.toggle("hidden", !$("extra").value.startsWith("sub:"));
+}
+$("audioFormat").addEventListener("change", updateVisibility);
+$("extra").addEventListener("change", updateVisibility);
+
+function resetProgress() {
+  clearInterval(polling); polling = null;
+  $("progress").classList.add("hidden");
+  show($("dlMsg"), "");
+  $("barFill").style.width = "0";
+  $("bar").classList.remove("busy");
+  $("downloadBtn").disabled = false;
+}
+
+$("downloadBtn").addEventListener("click", async () => {
+  if (!current) return;
+  const body = { url: current.url, kind: tab };
+  if (tab === "video") {
+    if (!$("resolution").value) return show($("dlMsg"), "No video quality available.", "err");
+    Object.assign(body, { container: $("container").value, height: Number($("resolution").value) });
+  } else if (tab === "audio") {
+    Object.assign(body, { audio_format: $("audioFormat").value, bitrate: $("bitrate").value });
+  } else {
+    const v = $("extra").value;
+    if (!v) return show($("dlMsg"), "Nothing to download here.", "err");
+    if (v === "thumbnail") body.kind = "thumbnail";
+    else Object.assign(body, { kind: "subtitle", sub_lang: v.slice(4), sub_format: $("subFormat").value });
+  }
+
+  resetProgress();
+  $("downloadBtn").disabled = true;
+  $("progress").classList.remove("hidden");
+  $("stage").textContent = "Starting..."; $("numbers").textContent = "";
+  try {
+    const { job_id } = await api("/download", body);
+    poll(job_id);
+  } catch (err) {
+    $("progress").classList.add("hidden");
+    show($("dlMsg"), err.message, "err");
+    $("downloadBtn").disabled = false;
+  }
+});
+
+function poll(jobId) {
+  polling = setInterval(async () => {
+    let p;
+    try { p = await api("/progress/" + jobId); }
+    catch (err) { clearInterval(polling); show($("dlMsg"), err.message, "err"); $("downloadBtn").disabled = false; return; }
+
+    $("stage").textContent = p.stage || p.status;
+    if (p.status === "downloading") {
+      $("bar").classList.remove("busy");
+      $("barFill").style.width = (p.percent || 0) + "%";
+      $("numbers").textContent = [(p.percent || 0).toFixed(1) + "%", fmtBytes(p.speed), fmtEta(p.eta)].filter(Boolean).join("  ·  ");
+    } else if (p.status === "converting" || p.status === "starting" || p.status === "queued") {
+      $("bar").classList.add("busy");
+      $("numbers").textContent = "";
+    } else if (p.status === "done") {
+      clearInterval(polling);
+      $("bar").classList.remove("busy"); $("barFill").style.width = "100%";
+      $("stage").innerHTML = ""; $("stage").append(Object.assign(document.createElement("span"), { className: "done", textContent: "Done: " + p.filename }));
+      $("numbers").textContent = p.size || "";
+      $("downloadBtn").disabled = false;
+      window.location.href = "/file/" + jobId;   // browser saves it with the clean filename
+    } else if (p.status === "error") {
+      clearInterval(polling);
+      $("progress").classList.add("hidden");
+      show($("dlMsg"), p.error || "Download failed.", "err");
+      $("downloadBtn").disabled = false;
+    }
+  }, 600);
+}
+</script>
+</body>
+</html>
