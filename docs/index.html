@@ -218,6 +218,15 @@ function fmtTime(s) { if (!isFinite(s) || s < 0) return ""; s = Math.round(s); r
 function cleanName(t) { return String(t || "video").replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 150) || "video"; }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// fetch with retries: some networks drop the first connection to the server (QUIC idle timeout).
+async function net(url, opts = {}, tries = 3) {
+  for (let i = 0; ; i++) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
+    try { return await fetch(url, { ...opts, signal: ctl.signal }); }
+    catch (e) { if (i >= tries - 1) throw new Error("Failed to fetch"); await sleep(600 * (i + 1)); }
+    finally { clearTimeout(timer); }
+  }
+}
 
 // ---------- theme ----------
 const savedTheme = localStorage.getItem("theme");
@@ -258,7 +267,7 @@ async function getTicket(force) {
   if (!ticketPromise) {
     ticketPromise = (async () => {
       const token = await turnstileToken();
-      const res = await fetch(`${WORKER_URL}/session?t=${encodeURIComponent(token)}`);
+      const res = await net(`${WORKER_URL}/session?t=${encodeURIComponent(token)}`);
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.ticket) throw new Error(d.error || "Couldn't start a session. Reload the page.");
       ticket = d.ticket; ticketExp = Date.now() + (d.ttl - 120) * 1000;
@@ -269,7 +278,7 @@ async function getTicket(force) {
 }
 async function api(path, retry = true) {
   const t = await getTicket();
-  const res = await fetch(WORKER_URL + path, { headers: { "X-Ticket": t } });
+  const res = await net(WORKER_URL + path, { headers: { "X-Ticket": t } });
   let d = {}; try { d = await res.json(); } catch { d = { error: "Unexpected reply from the server (" + res.status + ")." }; }
   if (res.status === 401 && retry) { ticket = null; return api(path, false); }
   if (!res.ok && !d.error) d.error = "Request failed (" + res.status + ").";
@@ -368,7 +377,7 @@ async function fetchParallel(fileUrl, size) {
   const t = await getTicket();
   const proxied = `${WORKER_URL}/file?u=${encodeURIComponent(fileUrl)}`;
   if (!size) {
-    const r = await fetch(proxied, { headers: { "X-Ticket": t, Range: "bytes=0-0" } });
+    const r = await net(proxied, { headers: { "X-Ticket": t, Range: "bytes=0-0" } });
     const cr = r.headers.get("Content-Range"); await r.arrayBuffer().catch(() => {});
     size = cr ? Number(cr.split("/")[1]) : 0;
     if (!size) throw new Error("size unknown");
