@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YT Video Downloader</title>
+<style>
+  :root { --bg:#111317; --card:#1b1e24; --line:#2c313a; --text:#e8eaed; --muted:#9aa0a6; --accent:#3d8bfd; --err:#ff6b6b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:680px; margin:40px auto; padding:0 16px; }
+  .row { display:flex; gap:8px; }
+  input, button, a.btn { font:inherit; color:var(--text); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  input { flex:1; min-width:0; }
+  button, a.btn { background:var(--accent); border-color:var(--accent); color:#fff; cursor:pointer; font-weight:600; text-decoration:none; white-space:nowrap; }
+  button:disabled { opacity:.5; cursor:default; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; margin-top:16px; }
+  .hidden { display:none !important; }
+  .msg { margin-top:12px; font-size:14px; }
+  .err { color:var(--err); }
+  .video { display:flex; gap:14px; }
+  .video img { width:200px; aspect-ratio:16/9; object-fit:cover; border-radius:6px; background:#000; flex-shrink:0; }
+  .video h2 { font-size:16px; margin:0 0 6px; }
+  .muted { color:var(--muted); font-size:14px; }
+  h3 { font-size:14px; margin:4px 0 8px; color:var(--muted); font-weight:600; }
+  .fmt { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 0; border-top:1px solid var(--line); }
+  .fmt:first-of-type { border-top:0; }
+  .fmt a.btn { padding:7px 12px; font-size:14px; }
+  @media (max-width:520px) { .video { flex-direction:column; } .video img { width:100%; } }
+</style>
+</head>
+<body>
+<main>
+  <form id="form" class="row">
+    <input id="url" type="text" placeholder="Paste a YouTube link" autocomplete="off" autofocus>
+    <button id="btn" type="submit">Fetch</button>
+  </form>
+  <div id="msg" class="msg hidden"></div>
+
+  <section id="result" class="hidden">
+    <div class="card video">
+      <img id="thumb" alt="">
+      <div>
+        <h2 id="title"></h2>
+        <div class="muted" id="channel"></div>
+        <div class="muted" id="duration"></div>
+      </div>
+    </div>
+    <div class="card" id="withAudioCard"><h3>Video with sound</h3><div id="withAudio"></div></div>
+    <div class="card" id="videoOnlyCard"><h3>Higher quality, video only (no sound)</h3><div id="videoOnly"></div></div>
+    <p class="muted">If the video opens in a player instead of downloading, use the player's ⋮ menu → Download, or right-click → "Save video as".</p>
+  </section>
+</main>
+
+<script>
+// Put your Cloudflare Worker address here (no trailing slash):
+const WORKER_URL = "https://yt-downloader-api.YOUR-SUBDOMAIN.workers.dev";
+
+const $ = id => document.getElementById(id);
+const URL_RE = [
+  /^(https?:\/\/)?(www\.|m\.)?youtube\.com\/watch\?(.*&)?v=[A-Za-z0-9_-]{11}([&#].*)?$/,
+  /^(https?:\/\/)?music\.youtube\.com\/watch\?(.*&)?v=[A-Za-z0-9_-]{11}([&#].*)?$/,
+  /^(https?:\/\/)?(www\.|m\.)?youtube\.com\/shorts\/[A-Za-z0-9_-]{11}([\/?#].*)?$/,
+  /^(https?:\/\/)?youtu\.be\/[A-Za-z0-9_-]{11}([\/?#].*)?$/,
+];
+
+function show(text, isErr) {
+  $("msg").textContent = text || "";
+  $("msg").className = "msg" + (isErr ? " err" : "") + (text ? "" : " hidden");
+}
+function fmtDuration(s) {
+  if (!s) return "";
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = Math.floor(s % 60);
+  return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(sec).padStart(2, "0");
+}
+function fmtSize(b) {
+  if (!b) return "size unknown";
+  const u = ["B", "KB", "MB", "GB"]; let i = 0;
+  while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
+  return "~" + b.toFixed(i > 1 ? 1 : 0) + " " + u[i];
+}
+function cleanName(t) {
+  return String(t || "video").replace(/[<>:"/\\|?*\x00-\x1f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 150) || "video";
+}
+
+function renderList(el, list, title) {
+  el.innerHTML = "";
+  for (const f of list) {
+    const row = document.createElement("div"); row.className = "fmt";
+    const left = document.createElement("span");
+    left.textContent = `${f.label} · ${f.ext.toUpperCase()} · ${fmtSize(f.size)}`;
+    const a = document.createElement("a");
+    a.className = "btn"; a.textContent = "Download";
+    a.href = f.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.download = `${cleanName(title)} (${f.label}).${f.ext}`;   // used by browsers that allow it
+    row.append(left, a); el.append(row);
+  }
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const url = $("url").value.trim();
+  show("");
+  if (!URL_RE.some(r => r.test(url))) {
+    show("That isn't a valid YouTube video link. Use youtube.com/watch?v=..., youtu.be/..., youtube.com/shorts/... or music.youtube.com/watch?v=...", true);
+    return;
+  }
+  $("btn").disabled = true; $("btn").textContent = "Fetching...";
+  $("result").classList.add("hidden");
+  try {
+    const res = await fetch(WORKER_URL + "/info?url=" + encodeURIComponent(url));
+    let data = {};
+    try { data = await res.json(); } catch { data = { error: "Unexpected reply from the server (" + res.status + ")." }; }
+    if (!res.ok || data.error) throw new Error(data.error || "Request failed (" + res.status + ").");
+
+    $("thumb").src = data.thumbnail || "";
+    $("title").textContent = data.title;
+    $("channel").textContent = data.channel;
+    $("duration").textContent = fmtDuration(data.duration);
+    const withAudio = data.formats.filter(f => f.hasAudio);
+    const videoOnly = data.formats.filter(f => !f.hasAudio);
+    renderList($("withAudio"), withAudio, data.title);
+    renderList($("videoOnly"), videoOnly, data.title);
+    $("withAudioCard").classList.toggle("hidden", !withAudio.length);
+    $("videoOnlyCard").classList.toggle("hidden", !videoOnly.length);
+    $("result").classList.remove("hidden");
+  } catch (err) {
+    show(err.message === "Failed to fetch" ? "Couldn't reach the server. Check your internet, or the Worker address in the page." : err.message, true);
+  } finally {
+    $("btn").disabled = false; $("btn").textContent = "Fetch";
+  }
+});
+</script>
+</body>
+</html>
