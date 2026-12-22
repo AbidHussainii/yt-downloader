@@ -118,6 +118,22 @@
   .toast { position:fixed; left:50%; bottom:24px; transform:translate(-50%,20px); opacity:0; background:var(--text); color:var(--bg); padding:11px 16px; border-radius:12px; font-size:14px; font-weight:500; box-shadow:var(--shadow); transition:opacity .25s, transform .25s; pointer-events:none; z-index:10; max-width:calc(100% - 32px); }
   .toast.show { opacity:1; transform:translate(-50%,0); }
 
+  .search.bad { border-color:var(--err); box-shadow:0 0 0 4px color-mix(in srgb, var(--err) 14%, transparent), var(--shadow); }
+  .lhint { color:var(--err); font-size:13px; margin-top:8px; text-align:center; }
+  .tools { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+  .tool { display:inline-flex; align-items:center; gap:6px; background:transparent; border:1px solid var(--line); color:var(--muted); border-radius:999px; padding:5px 11px; font-size:13px; cursor:pointer; transition:color .15s, border-color .15s; }
+  .tool:hover { color:var(--text); border-color:var(--line2); }
+  .fname { display:flex; align-items:center; background:var(--surface2); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .fname:focus-within { border-color:var(--accent); }
+  .fname input { flex:1; min-width:0; background:transparent; border:0; outline:0; color:var(--text); font:inherit; font-size:14px; padding:10px 12px; }
+  .fname span { color:var(--muted); font-size:13px; padding:0 12px; white-space:nowrap; }
+  .legal p, .legal li { color:var(--muted); font-size:14px; }
+  .legal ul { margin:6px 0 0; padding-left:20px; }
+  .fgrid { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 20px; margin-bottom:12px; }
+  .fgrid a { color:var(--muted); text-decoration:none; font-size:14px; }
+  .fgrid a:hover { color:var(--text); }
+  footer .small { font-size:12px; opacity:.85; margin-top:8px; line-height:1.6; }
+
   /* sections */
   section.block { margin-top:56px; }
   section.block h3 { font-size:18px; letter-spacing:-.01em; margin:0 0 14px; display:flex; align-items:center; justify-content:space-between; }
@@ -184,6 +200,7 @@
     <button class="btn subtle" id="paste" type="button">Paste</button>
     <button class="btn primary" id="fetchBtn" type="submit">Fetch</button>
   </form>
+  <div class="lhint hidden" id="linkHint">That isn't a YouTube video link. Use youtube.com/watch?v=…, youtu.be/…, a Shorts link or a YouTube Music link.</div>
   <div class="trust"><span>Free</span><span>No ads</span><span>No sign-up</span><span>Video + sound</span></div>
   <div id="msg" class="msg hidden" role="status"></div>
   <div id="ts"></div>
@@ -206,6 +223,14 @@
       <h2 id="title"></h2>
       <div class="meta" id="meta"></div>
       <div class="tags" id="tags"></div>
+      <div class="tools">
+        <button class="tool" id="copyTitle" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copy title</button>
+        <button class="tool" id="copyLink" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Copy link</button>
+        <button class="tool" id="shareBtn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button>
+        <button class="tool" id="thumbBtn" type="button"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>Download thumbnail</button>
+      </div>
+      <div class="label">File name</div>
+      <div class="fname"><input id="fname" type="text" maxlength="150" aria-label="File name" spellcheck="false"><span id="fext">.mp4</span></div>
       <div class="label">Quality</div>
       <div class="qualities" id="qualities" role="radiogroup" aria-label="Quality"></div>
       <button class="btn primary dl" id="dlBtn" type="button">
@@ -238,9 +263,29 @@
     <h3>FAQ</h3>
     <details><summary>Is it free?</summary><p>Yes. It runs on free plans, so each visitor can download up to 30 videos an hour.</p></details>
     <details><summary>Why does it say "Preparing"?</summary><p>For HD with sound, the video and audio are joined on a server first. This usually takes 10 to 60 seconds.</p></details>
-    <details><summary>Where is my file saved?</summary><p>In your browser's Downloads folder, named after the video title and quality.</p></details>
+    <details><summary>Where is my file saved?</summary><p>In your browser's Downloads folder. The name is the video title and quality, and you can change it before downloading.</p></details>
+    <details><summary>Does it remember my settings?</summary><p>Yes. Your last quality, light or dark mode and recent downloads are kept in your own browser, not on our server.</p></details>
     <details><summary>Which videos can't be downloaded?</summary><p>Private, age-restricted and live videos, and some music videos that their owners block.</p></details>
     <details><summary>Can I download MP3 or playlists?</summary><p>Not yet. Single videos as MP4 only for now.</p></details>
+  </section>
+
+  <section class="block legal" id="privacy">
+    <h3>Privacy</h3>
+    <ul>
+      <li>No account and no sign-up. We don't use advertising or tracking cookies.</li>
+      <li>Your quality choice, theme and recent downloads are saved only in your own browser. You can clear them with "Clear".</li>
+      <li>The video link you paste is sent to our server, which asks third-party download services to prepare the file. We don't keep a list of your downloads.</li>
+      <li>To stop abuse, your IP address is used to count downloads per hour, and Cloudflare Turnstile checks that you are not a bot (<a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">Turnstile privacy addendum</a>).</li>
+    </ul>
+  </section>
+
+  <section class="block legal" id="terms">
+    <h3>Terms of use</h3>
+    <ul>
+      <li>Only download videos that you own, that are free to share, or that you have permission to save. You are responsible for how you use the files.</li>
+      <li>This site is not affiliated with, endorsed by or connected to YouTube or Google.</li>
+      <li>The service is free and provided as is, with a fair-use limit of 30 downloads per hour per visitor. It may be slow or unavailable at times.</li>
+    </ul>
   </section>
 </main>
 
@@ -248,8 +293,11 @@
 
 <footer>
   <div class="wrap">
-    For personal use. Only download videos you have the right to save.<br>
-    Bot protection by Cloudflare Turnstile (<a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">privacy addendum</a>).
+    <nav class="fgrid" aria-label="Footer">
+      <a href="#top">Home</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a>
+    </nav>
+    © <span id="year">2026</span> YT Video Downloader. Free online YouTube to MP4 downloader.
+    <div class="small">Not affiliated with YouTube or Google. Please respect copyright and only download videos you have the right to save.</div>
   </div>
 </footer>
 
@@ -347,6 +395,13 @@ function toast(text) {
 // ---------- fetch video details (only when the user presses Fetch or Enter) ----------
 let current = null, busy = false, fetching = "", qSel = null;
 $("form").addEventListener("submit", e => { e.preventDefault(); fetchInfo(); });
+// Warn about a wrong link while typing, before any request is made.
+function checkLink() {
+  const v = $("url").value.trim(), bad = !!v && !isYT(v);
+  $("form").classList.toggle("bad", bad); $("linkHint").classList.toggle("hidden", !bad);
+  return !bad;
+}
+$("url").addEventListener("input", () => { show(""); checkLink(); });
 $("paste").onclick = async () => {
   try { const t = (await navigator.clipboard.readText()).trim(); $("url").value = t; show(""); if (isYT(t)) $("fetchBtn").focus(); else { $("url").focus(); if (t) show("That isn't a YouTube video link.", true); } }
   catch { $("url").focus(); show("Press Ctrl+V (or long-press and Paste) to paste the link."); }
@@ -359,17 +414,33 @@ function setFetching(on) {
   if (on) $("result").classList.add("hidden");
 }
 
+// Video details are kept for 30 minutes, so fetching the same video again costs no API request.
+const videoId = u => (u.match(/(?:v=|youtu\.be\/|shorts\/)([A-Za-z0-9_-]{11})/) || [])[1] || u;
+function cacheGet(url) {
+  try { const c = JSON.parse(localStorage.getItem("info:" + videoId(url)) || "null"); return c && Date.now() - c.at < 30 * 60 * 1000 ? c.d : null; } catch { return null; }
+}
+function cachePut(url, d) {
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith("info:")).forEach(k => { try { if (Date.now() - JSON.parse(localStorage.getItem(k)).at > 30 * 60 * 1000) localStorage.removeItem(k); } catch { localStorage.removeItem(k); } });
+    localStorage.setItem("info:" + videoId(url), JSON.stringify({ at: Date.now(), d }));
+  } catch { /* storage full or blocked */ }
+}
+
 async function fetchInfo(urlOverride) {
   const url = (urlOverride || $("url").value).trim();
   if (urlOverride) $("url").value = url;
   show("");
   if (!url) { $("url").focus(); return; }
-  if (!isYT(url)) { show("That isn't a YouTube video link. Use youtube.com/watch?v=…, youtu.be/…, youtube.com/shorts/… or music.youtube.com/watch?v=…", true); return; }
+  if (!checkLink()) { $("url").focus(); return; }
   if (busy || fetching === url || (current && current.url === url && !$("result").classList.contains("hidden"))) return;
   fetching = url; setFetching(true);
   try {
-    const d = await api("/info?url=" + encodeURIComponent(url));
-    if (d.error) throw new Error(d.error);
+    let d = cacheGet(url);
+    if (!d) {
+      d = await api("/info?url=" + encodeURIComponent(url));
+      if (d.error) throw new Error(d.error);
+      cachePut(url, d);
+    }
     if ($("url").value.trim() !== url) return; // the link was changed meanwhile
     current = { url, ...d };
     renderResult(d);
@@ -401,6 +472,7 @@ function renderResult(d) {
   $("tags").innerHTML = "";
   (d.keywords || []).slice(0, 5).forEach(k => { const s = document.createElement("span"); s.className = "tag"; s.textContent = "#" + k; $("tags").append(s); });
   $("tags").classList.toggle("hidden", !(d.keywords || []).length);
+  $("fname").value = cleanName(d.title); $("fname").dataset.auto = "1";
 
   const box = $("qualities"); box.innerHTML = "";
   const pref = Number(localStorage.getItem("quality")) || 720;
@@ -434,6 +506,36 @@ $("playBtn").onclick = () => {
   f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true; f.title = current.title;
   $("media").append(f); $("playBtn").classList.add("hidden"); $("previewHint").classList.add("hidden");
 };
+
+// ---------- copy, share, thumbnail ----------
+async function copyText(text, what) {
+  try { await navigator.clipboard.writeText(text); toast(`✓ ${what} copied`); }
+  catch { const t = document.createElement("textarea"); t.value = text; document.body.append(t); t.select(); try { document.execCommand("copy"); toast(`✓ ${what} copied`); } catch { toast("Couldn't copy. Please copy it by hand."); } t.remove(); }
+}
+const watchUrl = () => `https://www.youtube.com/watch?v=${current.id}`;
+$("copyTitle").onclick = () => current && copyText(current.title, "Title");
+$("copyLink").onclick = () => current && copyText(watchUrl(), "Link");
+$("shareBtn").onclick = async () => {
+  if (!current) return;
+  if (navigator.share) { try { await navigator.share({ title: current.title, url: watchUrl() }); } catch { /* closed */ } }
+  else copyText(watchUrl(), "Link");
+};
+$("thumbBtn").onclick = async () => {
+  if (!current) return;
+  const name = cleanName(current.title) + " (thumbnail).jpg";
+  for (const size of ["maxresdefault", "sddefault", "hqdefault"]) {
+    try {
+      const r = await fetch(`https://i.ytimg.com/vi/${current.id}/${size}.jpg`);
+      if (!r.ok) continue;
+      const blob = await r.blob();
+      if (blob.size < 2000) continue; // YouTube's grey placeholder
+      saveBlob(blob, name); toast("✓ Thumbnail saved"); return;
+    } catch { break; }
+  }
+  window.open(`https://i.ytimg.com/vi/${current.id}/hqdefault.jpg`, "_blank", "noopener"); // fallback: open it to save by hand
+};
+$("fname").addEventListener("input", () => { $("fname").dataset.auto = ""; });
+$("year").textContent = new Date().getFullYear();
 
 // ---------- progress UI ----------
 function setProgress(pct, left, right) {
@@ -516,6 +618,7 @@ function lockUI(on) {
   busy = on;
   $("dlBtn").disabled = on; $("fetchBtn").disabled = on; $("url").disabled = on; $("paste").disabled = on;
   [...$("qualities").children].forEach(b => b.disabled = on);
+  $("fname").disabled = on;
   $("dlText").textContent = on ? "Working…" : $("dlText").textContent;
   if (!on && qSel) selectQuality(qSel, false);
 }
@@ -534,13 +637,13 @@ async function startDownload() {
   if (busy || !current) return;
   $("media").querySelector("iframe")?.remove(); $("playBtn").classList.remove("hidden");
   lockUI(true); $("extra").innerHTML = "";
-  const q = qSel, name = cleanName(current.title);
+  const q = qSel, name = cleanName($("fname").value || current.title), renamed = $("fname").value.trim() !== cleanName(current.title);
   setProgress(null, `<b>Preparing ${q}p</b> · usually 10 to 60 seconds`, "");
   let backToHome = false;
   try {
     const d = await prepare(q);
     const label = d.quality || q + "p";
-    const fileName = `${name} (${label})`;
+    const fileName = renamed ? name : `${name} (${label})`;
     if (/^opachi/.test(d.provider)) {
       try {
         const blob = await fetchParallel(d.downloadUrl, d.size);
