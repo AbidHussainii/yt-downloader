@@ -2,6 +2,9 @@
 
 One page, one input. Paste a YouTube link, pick a format, download.
 
+> Two versions live here: the full tool that runs on your PC (below), and a video-only web
+> version for GitHub Pages that uses a free API: see [web/README.md](web/README.md).
+
 ## Easiest way (Windows, 2 double-clicks)
 
 1. Download this repo: green **Code** button → **Download ZIP** → unzip it.
