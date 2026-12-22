@@ -1,0 +1,11 @@
+name = "yt-downloader-api"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Your GitHub Pages address (no trailing slash). Use "*" only while testing.
+ALLOWED_ORIGINS = "https://abidhussainii.github.io"
+CGEO = "US"
+
+# Set the key as a secret, never here:
+#   npx wrangler secret put RAPIDAPI_KEY
