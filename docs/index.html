@@ -228,25 +228,27 @@ $("theme").onclick = () => {
 };
 
 // ---------- bot check (Cloudflare Turnstile, invisible) + session ticket ----------
-let ticket = null, ticketExp = 0, tsWidget = null, tsResolve = null, tsReject = null;
+let ticket = null, ticketExp = 0, tsWidget = null;
+// Gets a one-time bot-check token. Never hangs: after 12 s (or on a widget error) it
+// gives up with "" and the server decides (it only insists when the bot check is on).
 function turnstileToken() {
-  return new Promise((resolve, reject) => {
+  return new Promise(resolve => {
     if (!TURNSTILE_SITEKEY) return resolve("");
-    tsResolve = resolve; tsReject = reject;
-    const start = Date.now();
+    let finished = false;
+    const finish = tok => { if (!finished) { finished = true; resolve(tok || ""); } };
+    setTimeout(() => finish(""), 12000);
     (function wait() {
-      if (window.turnstile) {
-        if (tsWidget === null) {
-          tsWidget = window.turnstile.render("#ts", {
-            sitekey: TURNSTILE_SITEKEY,
-            callback: tok => tsResolve && tsResolve(tok),
-            "error-callback": () => tsReject && tsReject(new Error("Bot check failed. Reload the page.")),
-          });
-        } else window.turnstile.reset(tsWidget);
-        return;
-      }
-      if (Date.now() - start > 15000) return resolve(""); // script blocked: the server decides
-      setTimeout(wait, 200);
+      if (finished) return;
+      if (!window.turnstile) return setTimeout(wait, 200);
+      try {
+        if (tsWidget !== null) window.turnstile.remove(tsWidget);
+        tsWidget = window.turnstile.render("#ts", {
+          sitekey: TURNSTILE_SITEKEY,
+          callback: tok => finish(tok),
+          "error-callback": () => { finish(""); return true; },
+          "timeout-callback": () => finish(""),
+        });
+      } catch { finish(""); }
     })();
   });
 }
