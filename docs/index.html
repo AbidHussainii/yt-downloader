@@ -3,8 +3,60 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YT Video Downloader · Download YouTube videos in HD</title>
-<meta name="description" content="Paste a YouTube link and download the video as an MP4 with sound, up to 1080p. Free, no ads, no sign-up.">
+<title>YouTube to MP4 Converter | Free YT Video Downloader in HD</title>
+<meta name="description" content="Free YouTube to MP4 converter and YT video downloader. Paste a link, choose 360p to 1080p HD and download the video as MP4. No ads, no sign-up, no app.">
+<link rel="canonical" href="https://abidhussainii.github.io/yt-downloader/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YT Video Downloader">
+<meta property="og:title" content="YouTube to MP4 Converter | Free YT Video Downloader in HD">
+<meta property="og:description" content="Free YouTube to MP4 converter and YT video downloader. Paste a link, choose 360p to 1080p HD and download the video as MP4. No ads, no sign-up, no app.">
+<meta property="og:url" content="https://abidhussainii.github.io/yt-downloader/">
+<meta property="og:image" content="https://abidhussainii.github.io/yt-downloader/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="YouTube to MP4 converter and YT video downloader">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebSite",
+   "@id": "https://abidhussainii.github.io/yt-downloader/#website",
+   "url": "https://abidhussainii.github.io/yt-downloader/",
+   "name": "YT Video Downloader",
+   "inLanguage": "en"
+  },
+  {
+   "@type": "WebApplication",
+   "@id": "https://abidhussainii.github.io/yt-downloader/#app",
+   "url": "https://abidhussainii.github.io/yt-downloader/",
+   "name": "YT Video Downloader",
+   "description": "Free YouTube to MP4 converter and YT video downloader. Paste a link, choose 360p to 1080p HD and download the video as MP4. No ads, no sign-up, no app.",
+   "applicationCategory": "MultimediaApplication",
+   "operatingSystem": "Any",
+   "browserRequirements": "Requires JavaScript",
+   "isAccessibleForFree": true,
+   "inLanguage": "en",
+   "image": "https://abidhussainii.github.io/yt-downloader/og.png",
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   },
+   "featureList": [
+    "Save YouTube videos as MP4",
+    "Quality from 360p to 1080p",
+    "YouTube Shorts links",
+    "Video preview player",
+    "Thumbnail download",
+    "Editable file name"
+   ]
+  }
+ ]
+}
+</script>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e5484d'/%3E%3Cpath d='M32 16v24m0 0-9-9m9 9 9-9M20 48h24' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>
@@ -83,7 +135,7 @@
   .media .hint { position:absolute; left:12px; bottom:10px; color:#fff; font-size:12px; opacity:.85; }
   .badge { position:absolute; right:10px; bottom:10px; background:rgba(0,0,0,.78); color:#fff; font-size:12px; font-weight:600; padding:2px 8px; border-radius:6px; }
   .body { padding:18px 20px 20px; }
-  .body h2 { font-size:19px; line-height:1.35; margin:0; letter-spacing:-.01em; overflow-wrap:anywhere; }
+  .body .vtitle { font-weight:700; font-size:19px; line-height:1.35; margin:0; letter-spacing:-.01em; overflow-wrap:anywhere; }
   .meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; color:var(--muted); font-size:14px; margin-top:6px; }
   .meta .ch { color:var(--text); font-weight:500; }
   .tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
@@ -127,20 +179,21 @@
   .fname:focus-within { border-color:var(--accent); }
   .fname input { flex:1; min-width:0; background:transparent; border:0; outline:0; color:var(--text); font:inherit; font-size:14px; padding:10px 12px; }
   .fname span { color:var(--muted); font-size:13px; padding:0 12px; white-space:nowrap; }
-  .legal p, .legal li { color:var(--muted); font-size:14px; }
-  .legal ul { margin:6px 0 0; padding-left:20px; }
   .fgrid { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 20px; margin-bottom:12px; }
   .fgrid a { color:var(--muted); text-decoration:none; font-size:14px; }
   .fgrid a:hover { color:var(--text); }
   footer .small { font-size:12px; opacity:.85; margin-top:8px; line-height:1.6; }
 
   /* sections */
-  section.block { margin-top:56px; }
-  section.block h3 { font-size:18px; letter-spacing:-.01em; margin:0 0 14px; display:flex; align-items:center; justify-content:space-between; }
-  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .step { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  section.block { margin-top:56px; scroll-margin-top:78px; }
+  section.block h2 { font-size:18px; letter-spacing:-.01em; margin:0 0 14px; display:flex; align-items:center; justify-content:space-between; }
+  .steps { display:grid; gap:10px; }
+  .step { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; display:grid; grid-template-columns:1fr 380px; gap:22px; align-items:center; }
+  .shot { border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  .shot img { width:100%; height:auto; display:block; }
+  [data-theme="light"] .on-dark, [data-theme="dark"] .on-light { display:none; }
   .step .n { width:26px; height:26px; border-radius:8px; display:grid; place-items:center; font-weight:700; font-size:13px; color:var(--accent); background:var(--accent-soft); margin-bottom:10px; }
-  .step b { font-size:15px; }
+  .step h3 { margin:0; font-weight:700; font-size:15px; }
   .step p { margin:4px 0 0; color:var(--muted); font-size:14px; }
   .recent { display:flex; flex-direction:column; gap:8px; }
   .ritem { display:flex; gap:12px; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:8px; cursor:pointer; text-align:left; color:var(--text); width:100%; transition:border-color .15s; }
@@ -156,11 +209,22 @@
   summary::after { content:"+"; color:var(--muted); font-size:18px; line-height:1; }
   details[open] summary::after { content:"−"; }
   details p { color:var(--muted); margin:8px 0 0; font-size:14px; }
+  .prose p { color:var(--muted); margin:0 0 12px; }
+  .prose p:last-child { margin-bottom:0; }
+  .prose ul { color:var(--muted); margin:0; padding-left:20px; }
+  .prose li { margin-bottom:8px; }
+  .prose strong { color:var(--text); font-weight:600; }
+  .tbl { overflow-x:auto; border:1px solid var(--line); border-radius:14px; background:var(--surface); margin-top:14px; }
+  .tbl table { width:100%; border-collapse:collapse; font-size:14px; }
+  .tbl th, .tbl td { text-align:left; padding:11px 16px; border-bottom:1px solid var(--line); }
+  .tbl tbody tr:last-child > * { border-bottom:0; }
+  .tbl thead th { color:var(--muted); font-weight:500; font-size:13px; }
+  .tbl td { color:var(--muted); }
   footer { margin-top:64px; border-top:1px solid var(--line); padding:24px 0 36px; color:var(--muted); font-size:13px; text-align:center; }
 
   @media (max-width:600px) {
     .hero { padding-top:40px; }
-    .steps { grid-template-columns:1fr; }
+    .step { grid-template-columns:1fr; gap:14px; }
     .nav-r a { display:none; }
     .search { flex-wrap:wrap; padding:8px; }
     .search svg.lead { display:none; }
@@ -179,6 +243,7 @@
     </a>
     <div class="nav-r">
       <a href="#how">How it works</a>
+      <a href="#quality">Quality</a>
       <a href="#faq">FAQ</a>
       <button class="theme-btn" id="theme" type="button" title="Switch light / dark mode" aria-label="Switch light or dark mode">
         <svg class="moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -190,8 +255,8 @@
 
 <main class="wrap" id="top">
   <div class="hero">
-    <h1>Download YouTube videos</h1>
-    <p>Paste a link and press Fetch. Pick a quality and save it as an MP4 with sound, up to 1080p.</p>
+    <h1>YouTube to MP4 Converter and YT Video Downloader</h1>
+    <p>Paste a YouTube link, press Fetch and download the video as an MP4 in up to 1080p HD.</p>
   </div>
 
   <form id="form" class="search" autocomplete="off">
@@ -220,7 +285,7 @@
       <span class="badge hidden" id="dur"></span>
     </div>
     <div class="body">
-      <h2 id="title"></h2>
+      <div class="vtitle" id="title" role="heading" aria-level="2"></div>
       <div class="meta" id="meta"></div>
       <div class="tags" id="tags"></div>
       <div class="tools">
@@ -246,45 +311,71 @@
   </article>
 
   <section class="block hidden" id="recentBox">
-    <h3>Recent downloads <button class="linkbtn" id="clearRecent" type="button">Clear</button></h3>
+    <h2>Recent downloads <button class="linkbtn" id="clearRecent" type="button">Clear</button></h2>
     <div class="recent" id="recent"></div>
   </section>
 
   <section class="block" id="how">
-    <h3>How it works</h3>
+    <h2>How to download a YT video as MP4</h2>
     <div class="steps">
-      <div class="step"><div class="n">1</div><b>Copy the link</b><p>On YouTube, tap Share and then Copy link.</p></div>
-      <div class="step"><div class="n">2</div><b>Paste &amp; fetch</b><p>Paste it above and press Fetch to see the video.</p></div>
-      <div class="step"><div class="n">3</div><b>Download</b><p>Pick 360p to 1080p and save the MP4.</p></div>
+      <div class="step"><div><div class="n">1</div><h3>Copy and paste the link</h3><p>On YouTube, tap Share and then Copy link. Come back here and paste it in the box at the top. Shorts links work too.</p></div><div class="shot"><img class="on-light" src="paste-youtube-link-light.webp" width="468" height="172" loading="lazy" decoding="async" alt="YouTube link pasted in the box, with the Paste and Fetch buttons"><img class="on-dark" src="paste-youtube-link-dark.webp" width="468" height="172" loading="lazy" decoding="async" alt="YouTube link pasted in the box, with the Paste and Fetch buttons"></div></div>
+      <div class="step"><div><div class="n">2</div><h3>Press Fetch and check the video</h3><p>The video appears with its title, channel and length. Click the picture if you want to play a preview first.</p></div><div class="shot"><img class="on-light" src="youtube-video-preview-light.webp" width="468" height="345" loading="lazy" decoding="async" alt="Video card with thumbnail, title, channel and length after pressing Fetch"><img class="on-dark" src="youtube-video-preview-dark.webp" width="468" height="345" loading="lazy" decoding="async" alt="Video card with thumbnail, title, channel and length after pressing Fetch"></div></div>
+      <div class="step"><div><div class="n">3</div><h3>Pick a quality and download</h3><p>Choose from 360p to 1080p and press Download. The bar shows the progress, and the MP4 is saved when it is full.</p></div><div class="shot"><img class="on-light" src="download-youtube-mp4-light.webp" width="468" height="307" loading="lazy" decoding="async" alt="Quality buttons from 360p to 1080p and the download progress bar"><img class="on-dark" src="download-youtube-mp4-dark.webp" width="468" height="307" loading="lazy" decoding="async" alt="Quality buttons from 360p to 1080p and the download progress bar"></div></div>
     </div>
   </section>
 
-  <section class="block" id="faq">
-    <h3>FAQ</h3>
-    <details><summary>Is it free?</summary><p>Yes. It runs on free plans, so each visitor can download up to 30 videos an hour.</p></details>
-    <details><summary>Why does it say "Preparing"?</summary><p>For HD with sound, the video and audio are joined on a server first. This usually takes 10 to 60 seconds.</p></details>
-    <details><summary>Where is my file saved?</summary><p>In your browser's Downloads folder. The name is the video title and quality, and you can change it before downloading.</p></details>
-    <details><summary>Does it remember my settings?</summary><p>Yes. Your last quality, light or dark mode and recent downloads are kept in your own browser, not on our server.</p></details>
-    <details><summary>Which videos can't be downloaded?</summary><p>Private, age-restricted and live videos, and some music videos that their owners block.</p></details>
-    <details><summary>Can I download MP3 or playlists?</summary><p>Not yet. Single videos as MP4 only for now.</p></details>
-  </section>
-
-  <section class="block legal" id="privacy">
-    <h3>Privacy</h3>
+  <section class="block prose" id="about">
+    <h2>A simple YouTube MP4 downloader</h2>
+    <p>YT Video Downloader turns a YouTube link into an MP4 file you can keep and watch offline. It runs in your browser, so there is no app, extension or account to set up.</p>
     <ul>
-      <li>No account and no sign-up. We don't use advertising or tracking cookies.</li>
-      <li>Your quality choice, theme and recent downloads are saved only in your own browser. You can clear them with "Clear".</li>
-      <li>The video link you paste is sent to our server, which asks third-party download services to prepare the file. We don't keep a list of your downloads.</li>
-      <li>To stop abuse, your IP address is used to count downloads per hour, and Cloudflare Turnstile checks that you are not a bot (<a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">Turnstile privacy addendum</a>).</li>
+      <li><strong>Check before you save.</strong> See the title, channel and length, and play a preview on the page.</li>
+      <li><strong>Choose the quality.</strong> Every size available for that video is listed, with an estimated file size when we have one.</li>
+      <li><strong>Name the file yourself.</strong> Keep the video title or type your own name before the download.</li>
+      <li><strong>Save the thumbnail.</strong> Download the cover image as a JPG with one click.</li>
     </ul>
   </section>
 
-  <section class="block legal" id="terms">
-    <h3>Terms of use</h3>
+  <section class="block prose" id="quality">
+    <h2>Download YT videos in HD</h2>
+    <p>The best choice depends on your screen and how much space you have. A higher quality looks sharper but makes a bigger file.</p>
+    <div class="tbl"><table>
+      <thead><tr><th scope="col">Quality</th><th scope="col">Good for</th><th scope="col">File size</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">360p</th><td>Small phones and slow internet</td><td>Smallest</td></tr>
+        <tr><th scope="row">480p</th><td>Phones and everyday watching</td><td>Small</td></tr>
+        <tr><th scope="row">720p HD</th><td>Tablets and laptops</td><td>Medium</td></tr>
+        <tr><th scope="row">1080p Full HD</th><td>Large monitors and TVs</td><td>Largest</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin-top:12px">You can only pick a quality that the video was uploaded in. A video uploaded in 480p will not show 720p or 1080p. Read more about <a href="download-yt-videos-hd.html">downloading in HD</a>.</p>
+  </section>
+
+  <section class="block prose" id="player">
+    <h2>From YouTube to any MP4 player</h2>
+    <p>MP4 is the most widely supported video format. After you convert a YouTube video to MP4, it normally opens in the player you already have, such as Windows Media Player, QuickTime, VLC or the gallery app on your phone.</p>
+    <p>The YouTube MP4 converter works the same way in the browser on Windows, Mac, Android and iPhone. On a computer or Android phone, the file goes to your Downloads folder. On an iPhone, look in the Files app.</p>
+  </section>
+
+  <section class="block" id="faq">
+    <h2>Frequently asked questions</h2>
+    <details><summary>Is this YouTube to MP4 converter free?</summary><p>Yes. There is no charge and no sign-up. To keep it fair, each visitor can download up to 30 videos an hour.</p></details>
+    <details><summary>Do I need to install an app to download YT videos?</summary><p>No. Everything happens on this page, in the browser on your phone or computer.</p></details>
+    <details><summary>Can I download YouTube Shorts as MP4?</summary><p>Yes. Paste the Shorts link in the same box and press Fetch.</p></details>
+    <details><summary>Why does it say "Preparing"?</summary><p>For HD with sound, the video and audio are joined on a server first. This usually takes 10 to 60 seconds.</p></details>
+    <details><summary>Does the MP4 have sound?</summary><p>Normally yes. When our main services are busy, a backup may offer the HD video and its sound as two separate files. The page tells you before you save.</p></details>
+    <details><summary>Where is my file saved?</summary><p>In your browser's Downloads folder. The name is the video title and quality, and you can change it before downloading.</p></details>
+    <details><summary>Which videos can't be downloaded?</summary><p>Private, age-restricted and live videos, and some music videos that their owners block.</p></details>
+    <details><summary>Can I download MP3 or playlists?</summary><p>Not yet. The YT video downloader saves single videos as MP4 only.</p></details>
+    <details><summary>Does it remember my settings?</summary><p>Yes. Your last quality, light or dark mode and recent downloads are kept in your own browser, not on our server.</p></details>
+  </section>
+
+  <section class="block prose" id="guides">
+    <h2>Helpful guides</h2>
     <ul>
-      <li>Only download videos that you own, that are free to share, or that you have permission to save. You are responsible for how you use the files.</li>
-      <li>This site is not affiliated with, endorsed by or connected to YouTube or Google.</li>
-      <li>The service is free and provided as is, with a fair-use limit of 30 downloads per hour per visitor. It may be slow or unavailable at times.</li>
+      <li><a href="download-yt-videos-hd.html">How to download YT videos in HD</a></li>
+      <li><a href="download-yt-video-on-phone.html">How to download a YT video on Android and iPhone</a></li>
+      <li><a href="youtube-shorts-to-mp4.html">How to save YouTube Shorts as MP4</a></li>
+      <li><a href="youtube-to-mp4-player.html">How to play a downloaded MP4 on any device</a></li>
     </ul>
   </section>
 </main>
@@ -294,7 +385,7 @@
 <footer>
   <div class="wrap">
     <nav class="fgrid" aria-label="Footer">
-      <a href="#top">Home</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#privacy">Privacy</a><a href="#terms">Terms</a>
+      <a href="#top">Home</a><a href="about.html">About</a><a href="contact.html">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
     </nav>
     © <span id="year">2026</span> YT Video Downloader. Free online YouTube to MP4 downloader.
     <div class="small">Not affiliated with YouTube or Google. Please respect copyright and only download videos you have the right to save.</div>
