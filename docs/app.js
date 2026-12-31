@@ -30,14 +30,14 @@ async function net(url, opts = {}, tries = 3) {
 }
 
 let ticket = null, ticketExp = 0, tsWidget = null;
-// Gets a one-time bot-check token. Never hangs: after 12 s (or on a widget error) it
+// Gets a one-time bot-check token. Never hangs: after 15 s (or on a widget error) it
 // gives up with "" and the server decides (it only insists when the bot check is on).
 function turnstileToken() {
   return new Promise(resolve => {
     if (!TURNSTILE_SITEKEY) return resolve("");
     let finished = false;
     const finish = tok => { if (!finished) { finished = true; resolve(tok || ""); } };
-    setTimeout(() => finish(""), 12000);
+    setTimeout(() => finish(""), 15000);
     (function wait() {
       if (finished) return;
       if (!window.turnstile) return setTimeout(wait, 200);
@@ -58,12 +58,17 @@ async function getTicket(force) {
   if (!force && ticket && Date.now() < ticketExp) return ticket;
   if (!ticketPromise) {
     ticketPromise = (async () => {
-      const token = await turnstileToken();
-      const res = await net(`${WORKER_URL}/session?t=${encodeURIComponent(token)}`);
-      const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ticket) throw new Error(d.error || "Couldn't start a session. Reload the page.");
-      ticket = d.ticket; ticketExp = Date.now() + (d.ttl - 120) * 1000;
-      return ticket;
+      // The bot check sometimes gives no answer, so try up to 3 times before showing an error.
+      // Only /session is called here, which never uses a download API request.
+      for (let left = 2; ; left--) {
+        const token = await turnstileToken();
+        if (!token && left && window.turnstile) { await sleep(500); continue; }
+        const res = await net(`${WORKER_URL}/session?t=${encodeURIComponent(token)}`);
+        const d = await res.json().catch(() => ({}));
+        if (res.ok && d.ticket) { ticket = d.ticket; ticketExp = Date.now() + (d.ttl - 120) * 1000; return ticket; }
+        if (res.status !== 403 || !left || !window.turnstile) throw new Error(d.error || "Couldn't start a session. Reload the page.");
+        await sleep(500);
+      }
     })().finally(() => { ticketPromise = null; });
   }
   return ticketPromise;
