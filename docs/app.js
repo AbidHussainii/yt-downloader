@@ -1,4 +1,4 @@
-const WORKER_URL = "https://yt-downloader-api.abidhussainii483.workers.dev";
+const WORKER_URL = "https://api.yttdownloader.com";
 const TURNSTILE_SITEKEY = "0x4AAAAAAG8ACrFxU76YuC0m";
 const PARALLEL = 4, CHUNK = 2 * 1024 * 1024, MAX_IN_BROWSER = 1500 * 1024 * 1024;
 
